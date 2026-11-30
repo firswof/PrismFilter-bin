@@ -1,7 +1,7 @@
 ﻿{
-  "version": "0.3.4",
-  "notes": "v0.3.4\n- 兼容 Win7 环境：未装显卡驱动或显卡较旧时自动降级渲染，程序可正常启动与使用\n- 窗口大小持久化：退出时记住主窗口尺寸（非最大化），下次启动按此大小显示；初始窗口自适应屏幕，低分辨率下不再溢出\n- 其他常规更新",
-  "url": "https://github.com/firswof/PrismFilter-bin/releases/download/v0.3.4/PrismFilter.exe",
-  "sha256": "86e9c8d498e3b8f2378bc107a18720577457c5f33587c025263f6371f3b028ec",
+  "version": "0.3.5",
+  "notes": "v0.3.5\n- 号码集合页分组逻辑优化：同组号条目改为按「达标判定」统计，整组按达标条数容差过滤；未使用分组的方案不受影响，使用分组的既有方案结果可能不同（打开时会给出提示）\n- 窗口尺寸记忆优化：记住非最大化窗口尺寸；最大化状态退出时保留上次窗口化尺寸\n- 初始窗口自适应屏幕工作区：低分辨率下自绘标题栏不再溢出屏幕，1366×768 等小屏也可完整显示\n- 其他常规更新",
+  "url": "https://github.com/firswof/PrismFilter-bin/releases/download/v0.3.5/PrismFilter.exe",
+  "sha256": "9878bd1517b36880f189ba71429409ca699b3ea4a4f17d1d0cbe6d72a1503f29",
   "mandatory": false
 }

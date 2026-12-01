@@ -2,6 +2,6 @@
   "version": "0.3.6",
   "notes": "v0.3.6\n- 新增「注单打印清单」：把注单一键生成 A4 打印清单——35 行/页自动分页、每 5 行加深分组线、每页页眉出处署名与页脚说明文字，大批量自动分批，浏览器即可直接打印\n- 新增「旋转矩阵」：选定红球池（8~24 个号码）与保证档位（中6保6 ~ 中2保2 共 14 档）科学缩减注数——若开奖的 6 个红球有 M 个在池内，注单保证至少一注命中其中 G 个；固定种子结果可复现，冗余注自动剔除，注单一键导出\n- 其他常规更新",
   "url": "https://github.com/firswof/PrismFilter-bin/releases/download/v0.3.6/PrismFilter.exe",
-  "sha256": "de13314890e5e66f46f4dab032ed645912ae9d0f2cfad0274ea598c597a89dc3",
+  "sha256": "b6455fe279ed680cb73c338fd2c736f7be72918f484dc9ccdb80cc974310e09a",
   "mandatory": false
 }

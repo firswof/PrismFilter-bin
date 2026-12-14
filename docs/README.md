@@ -4,6 +4,6 @@
 
 | 文档 | 内容 | 格式 |
 |---|---|---|
-| [Lua 脚本接口文档](LUA_API.md) | 内置 Lua 过滤脚本的完整参考：执行模型、`red` / `feat` / `PF_SNAPSHOT` 全局数据、36 个 `PF` + 15 个 `PFH` 函数、6 个实战示例与常见陷阱 | [在线阅读](LUA_API.md) · [PDF](LUA_API.pdf) |
+| [Lua 脚本接口文档](LUA_API.md) | 内置 Lua 过滤脚本的完整参考：执行模型、`red` / `feat` / `PF_SNAPSHOT` 全局数据、39 个 `PF` + 15 个 `PFH` 函数、6 个实战示例与常见陷阱 | [在线阅读](LUA_API.md) · [PDF](LUA_API.pdf) |
 
 更多文档（如操作手册）将陆续补充到本目录。

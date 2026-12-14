@@ -60,16 +60,16 @@
 
 **第三部分 · 函数参考**
 
-5. [`PF` 工具库（36 个）](#ch5)
+5. [`PF` 工具库（39 个）](#ch5)
    - [5.0 函数速查表](#ch5-0)
    - [5.1 基础判定（8 个）](#ch5-1)
-   - [5.2 数组 / 表通用（16 个）](#ch5-2)
+   - [5.2 数组 / 表通用（19 个）](#ch5-2)
    - [5.3 标量值判定（6 个）](#ch5-3)
    - [5.4 号码 / 位次关系（6 个）](#ch5-4)
 
    **PF 函数索引**（点函数名直达定义；斜杠表示同一个标题下合并说明的几个函数）
 
-   | 基础判定（8） | 数组 / 表（16） | 标量判定（6） | 号码 / 位次（6） |
+   | 基础判定（8） | 数组 / 表（19） | 标量判定（6） | 号码 / 位次（6） |
    |---|---|---|---|
    | [countIn](#fn-pf-countin) | [total / average](#fn-pf-total) | [inSet / notInSet](#fn-pf-inset) | [posOf](#fn-pf-posof) |
    | [posIn / posNotIn](#fn-pf-posin) | [minOf / maxOf](#fn-pf-minof) | [oneOf](#fn-pf-oneof) | [adjacent](#fn-pf-adjacent) |
@@ -80,6 +80,7 @@
    | | [any / all / none](#fn-pf-any) | | |
    | | [map / filter](#fn-pf-map) | | |
    | | [equAny / likeAny](#fn-pf-equany) | | |
+   | | [key / keySet / keyHit](#fn-pf-key) | | |
 
 6. [`PFH` 历史缓存（15 个）](#ch6)
    - [6.0 函数速查表](#ch6-0)
@@ -145,7 +146,7 @@ end
 点「启用」→ 开始计算。这个脚本的含义：**和值不在 60~139 的组合全部拒绝**。
 
 - `return true` = 放行该注；`return false` = 拒绝该注。
-- 骨架里 `PF.*` / `PFH.*` 函数与底部胶水（同步 `red`/`feat`）已写好，**你通常只需要改 `red_check` 的函数体**。
+- 骨架里 `PF.*` / `PFH.*` 函数与底部调用入口（同步 `red`/`feat`）已写好，**你通常只需要改 `red_check` 的函数体**。
 
 <a id="ch1-2"></a>
 
@@ -166,6 +167,8 @@ Lua 脚本保存在**方案文件**里（不是独立 `.lua` 文件）：
 | **按历史生成过滤** | 根据当前历史一键生成完整脚本：冷热号列表 + 近期形态杀号条件，逐项带通过率注解 | 想要一个能直接跑的"高覆盖率"起点，再改参数 |
 
 > 惯例：**能用页签（特征约束 / 逐位约束 / 号码集合）表达的约束留在页签**（C++ 实现快一个数量级）；Lua 负责页签表达不了的部分——离散集合、多区间、历史动态、跨期比较、任意统计量。
+
+**编辑器手感**：`Ctrl+/`（或工具栏、右键菜单的「注释/取消注释」）对光标所在行或框选的多行批量加、去行首 `-- `，缩进保留、空行跳过，整块算一次撤销；`Ctrl+Z` / `Ctrl+Y` 撤销重做，语法校验只做编译检查、不执行脚本。
 
 ---
 
@@ -300,7 +303,7 @@ local maxBall = red[6]   -- 最大号
 
 <a id="ch5"></a>
 
-## 5. `PF` 工具库（36 个）
+## 5. `PF` 工具库（39 个）
 
 按用途分四组。所有函数已内置于骨架，直接调用即可；每个示例都可复制进 `red_check`。
 
@@ -313,7 +316,7 @@ local maxBall = red[6]   -- 最大号
 | `PF.countIn(sets)` | 胆码命中数（本注与集合的交集大小） |
 | `PF.posIn(pos, sets)` / `PF.posNotIn` | 第 pos 位是否（不）在集合中 |
 | `PF.allIn(sets)` | 6 红是否全部落在集合内 |
-| `PF.equ(a, b)` / `PF.like(a, b)` | 两数组相等（顺序敏感 / 无关） |
+| `PF.equ(a, b)` / `PF.like(a, b)` | 两数组相等（顺序敏感 / 无关）；**一次性比对**，批量排除形态请用下行 `keySet` / `keyHit` |
 | `PF.cnt(num, value)` | 数组中等于某值的个数 |
 | `PF.sameLine()` | 是否有同行三连号（1-11 / 12-22 / 23-33） |
 | `PF.total(t)` / `PF.average(t)` | 数组求和 / 平均（求和用 total，不是 PF.sum） |
@@ -325,6 +328,7 @@ local maxBall = red[6]   -- 最大号
 | `PF.any` / `PF.all` / `PF.none` | 存在 / 全部 / 全不满足某条件 |
 | `PF.map(t, fn)` / `PF.filter(t, pred)` | 逐元素变换 / 筛选，均返回新数组 |
 | `PF.equAny(t, sets)` / `PF.likeAny(t, sets)` | 与多个候选数组任一匹配 |
+| `PF.key(t, ordered)` / `PF.keySet(patterns, ordered)` / `PF.keyHit(set, t, ordered)` | 形态匹配快路径：预编译 key 集合 + 零分配查表 |
 | `PF.inSet(v, set)` / `PF.notInSet` | 值在离散集合中（界面做不到） |
 | `PF.oneOf(v, ...)` | 值是若干候选之一（变参简写） |
 | `PF.between(v, lo, hi)` | 闭区间判断 |
@@ -388,6 +392,8 @@ if PF.equ(feat.zone, {6,0,0}) then return false end     -- 排除全在一区的
 if PF.like(feat.tail, {1,2,3,4,5,6}) then return false end  -- 尾数组合与近期形态无序相同则拒绝
 ```
 
+- **性能提示**：这两个函数是"一次性比对"。`PF.like` 单次约 3 µs（复制两张表 + 两次 `table.sort`），放进 `red_check` 对多个候选循环比对时是乘法级开销——20 个候选实测约 60 µs/注，全空间 110 万注要几十秒。要排除"一批形态"请改用 [`PF.keySet` / `PF.keyHit`](#fn-pf-key)（约 0.1 µs/注，语义完全等价）；只有候选一两个、数组长度不是 6、或元素超出 `0..127` 时才直接调本函数。
+
 <a id="fn-pf-cnt"></a>
 
 #### `PF.cnt(num, value)` —— 数组中等于某值的个数
@@ -411,7 +417,7 @@ if PF.cnt(feat.tail, 9) >= 3 then return false end      -- 尾数 9 出现 3 次
 
 <a id="ch5-2"></a>
 
-### 5.2 数组 / 表通用（16 个）
+### 5.2 数组 / 表通用（19 个）
 
 适用于 `feat.tail` / `feat.s012` / `feat.zone` / `feat.step` / `feat.sodd` 及任意数组。
 
@@ -519,6 +525,38 @@ local doubled = PF.map(feat.zone, function(v) return v * 2 end)
 if PF.likeAny(feat.tail, {{1,2,3,4,5,6},{0,1,2,3,4,5}}) then return false end
 -- 尾数组合与这两个近期形态无序相同则拒绝（"按历史生成过滤"的典型手法）
 ```
+
+- **性能提示**：内部是逐个候选循环调用 `PF.equ` / `PF.like`，候选一多代价就上来（20 个候选的 `likeAny` 实测约 60 µs/注，全空间 110 万注要几十秒）。`feat.tail` / `step` / `s012` / `sodd` 这类 6 元形态请改用 [`PF.keySet` + `PF.keyHit`](#fn-pf-key)（约 0.1 µs/注，语义等价）；本函数保留给长度不是 6、或元素超出 `0..127` 的数组。
+
+<a id="fn-pf-key"></a>
+
+#### `PF.key(t, ordered)` / `PF.keySet(patterns, ordered)` / `PF.keyHit(set, t, ordered)` —— 形态匹配快路径
+
+- **用途**：把一批"要排除的形态"在**脚本加载期**预编译成整数 key 集合，运行期只做一次零分配查表。语义与 `PF.like`（无序）/ `PF.equ`（有序）完全一致，但避免了 `PF.like` 每次调用新建两张表 + 两次 `table.sort` 的开销——百万级组合下快一个数量级。**"按历史生成过滤"的尾号 / 邻差排除已采用本方案。**
+- **参数**：
+  - `t` = 数组：长度 6（如 `feat.tail`、`feat.step`）走快路径；其它长度（如 `feat.zone` 的 3 元素）自动回退通用编码，稍慢但语义一致。
+  - `patterns` = 候选数组的数组，如 `{{1,2,3,4,5,6},{2,3,4,5,6,7}}`。
+  - `ordered` = `false`（默认，先排序再编码，等价 `PF.like` 无视顺序）/ `true`（按原顺序编码，等价 `PF.equ` 顺序敏感）。
+  - `set` = `PF.keySet` 返回的集合。
+- **返回**：`PF.key` 返回整数 key；`PF.keySet` 返回集合；`PF.keyHit` 返回 `true` = 命中任一形态。
+- **值域限制**：数组元素须为 `0..127` 的整数（编码 = 长度前缀 + 128 进制累加，key 最大约 44 bit，Lua 5.4 整数安全；不同长度互不碰撞）。`feat.tail` / `step` / `s012` / `sodd` / `zone` 均在此范围；超出请用 `PF.like` / `PF.equ`。
+- **重要**：`PF.keySet` **必须在脚本顶层构建一次**（加载期），不要放进 `red_check`——否则每次调用重建集合反而更慢。
+- **速度**：程序在加载脚本前注册原生编码器，`PF.keySet` / `PF.keyHit` 自动改走 C 实现（单次约 60 ns，纯 Lua 版约 170 ns），编码与 `PF.key` 逐位一致；外部 `lua.exe` / 其它宿主没有该原生函数时自动退回纯 Lua，语义不变。手写脚本无需任何改动。
+- **示例**：
+
+```lua
+-- 顶层：加载期预编译（只做一次）
+local recentTail = PF.keySet({ {1,2,3,4,5,6}, {2,3,4,5,6,7} })
+local zones = PF.keySet({ {6,0,0}, {0,6,0} }, true)   -- 顺序敏感，等价 PF.equ（zone 为 3 元素，走通用回退）
+
+function red_check(red, feat)
+    if PF.keyHit(recentTail, feat.tail) then return false end       -- 等价逐条 PF.like(feat.tail, ...)
+    if PF.keyHit(zones, feat.zone, true) then return false end       -- 等价逐条 PF.equ(feat.zone, ...)
+    return true
+end
+```
+
+- **何时用**：**只要形态是"一批候选"，就优先用它**。实测对照（`lua.exe` 5.4，同一解释器）：20 个候选逐一 `PF.like` 未命中路径约 **60 µs/注**，`PF.keyHit` 查 20 项集合约 **0.1 µs/注**（宿主内原生编码器；纯 Lua 约 0.2 µs），差数百倍。只有候选一两个、或数组长度不是 6、或元素超出 `0..127` 时，才直接写 `PF.like` / `PF.equ`。
 
 <a id="ch5-3"></a>
 
@@ -879,10 +917,18 @@ if #PF_SNAPSHOT >= 300 then
     local oldMin = old.red[1]
     if feat.min_num < oldMin - 5 then return false end
 end
--- 遍历最近 5 期，拒绝与本注完全相同的历史组合
-for i = 1, math.min(5, #PF_SNAPSHOT) do
-    if PF.like(red, PF_SNAPSHOT[i].red) then return false end
-end
+-- 遍历最近 5 期，拒绝与本注完全相同的历史组合。
+-- 【放脚本顶层】先把这 5 期预编译成 key 集合（只建一次）：
+local RECENT_RED_SET = PF.keySet({
+    PF_SNAPSHOT[1].red, PF_SNAPSHOT[2].red, PF_SNAPSHOT[3].red,
+    PF_SNAPSHOT[4].red, PF_SNAPSHOT[5].red,
+})
+-- 【写在 red_check 内】一次查表：等价「逐期 PF.like(red, PF_SNAPSHOT[i].red)」，但快数百倍
+if PF.keyHit(RECENT_RED_SET, red) then return false end
+-- 反例（能跑但慢，5 次 PF.like ≈ 15 µs/注，全空间十几秒）：
+-- for i = 1, math.min(5, #PF_SNAPSHOT) do
+--     if PF.like(red, PF_SNAPSHOT[i].red) then return false end
+-- end
 ```
 
 ---
@@ -897,7 +943,7 @@ end
 
 ### 8.1 Lua 5.4 与 5.1 的差异
 
-程序内置 Lua 5.5，外部测试可用 Lua 5.4。`loadstring` 在 5.4/5.5 已移除，脚本里用 `loadstring or load` 兼容写法（骨架胶水已处理，一般无需你操心）。
+程序内置 Lua 5.5，外部测试可用 Lua 5.4。`loadstring` 在 5.4/5.5 已移除，脚本里用 `loadstring or load` 兼容写法（骨架已做兼容处理，一般无需你操心）。
 
 <a id="ch8-2"></a>
 
@@ -984,6 +1030,16 @@ function red_check(red, feat)
 end
 ```
 
+**多形态比对用 `PF.keySet` / `PF.keyHit`**：若要对同一特征排除 N 个形态，写 N 条 `PF.like` 会每次建两张表 + 两次排序；实测 20 个候选的逐一比对约 **60 µs/注**，改成顶层预编译 key 集合、运行期一次 `keyHit` 约 **0.1 µs/注**（详见 [5.2](#fn-pf-key)）。"按历史生成过滤"生成的脚本已全量采用此方案。
+
+**两套写法并存，按场景选**：`PF.like` / `PF.equ` / `PFH.*` 是给用户手写规则用的通用接口，值域与语义不受限制、签名保持不变；`PF.key` / `PF.keySet` / `PF.keyHit` 是形态匹配的快路径，值域限定 0..127 的整数。生成器把奇偶、012 路等"同序相同即拦截"也改成有序 `keyHit`，区间比白名单同样预编译成 3 元 key 集合——两者与原来的 `PF.equ(feat.*, {字面量})` 逐语义等价，但不再每注新建字面量表或展开十几段比较。手写脚本用老接口**结果不变**，但只要是"一批形态里任一个"的语义，建议改走 `keySet` / `keyHit`（写法见 [5.2](#fn-pf-key)），否则百万级组合下 Lua 段会从亚秒变成几十秒。
+
+**次序怎么排（实测）**：把「成本低、拦截多」的判在前面收益有限——`red_check` 每注只跑一次，真正省时间的是少进几次后面的重条件。程序的「按历史生成过滤」实测出最快的次序是：**和值尾 → 跨度 → 区间比 → 冷热 → 奇偶 → 尾号 → 邻差 → 012 路**（全空间 1,107,568 注，同一脚本仅改次序：1.87 s vs 1.98 s）。把最便宜的区间比 `keyHit` 提到最前反而慢 2%——首个判定的取表开销抵不过短路收益，所以别机械地按单项成本排序，有条件时以实测为准。
+
+**模板里的占位怎么写**：默认骨架（以及「按历史生成过滤」生成的脚本）的 `red_check` 内，已按界面分组列出**全部约束项的示例占位**——特征约束页 20 项、逐位约束页 5 类（位号码 / 位距 / 位尾 / 012 路 / 位奇偶）、界面做不到的条件（离散集合 / 多区间 / 历史 / 形态），每项一行注释，取消行首 `-- ` 即生效。它们排在一起不代表行序有讲究：上面的实测差距只有个位数百分比，条件写在哪一行都可以；真正要盯的是写法（`keyHit` 而不是 `like` 循环），差的是数百倍。
+
+**历史查询的内部优化**：`PFH.repeatCount` / `PFH.neighborCount` / `PFH.freq` / `PFH.valueSet` 在脚本加载期预计算集合与分层缓存，运行期不再做 6×6 或 N 次线性扫描；`PF.sameLine` 改为零表分配的逐位比较。这些只改内部实现，参数、返回值与语义完全不变。
+
 <a id="ch8-9"></a>
 
 ### 8.9 运行期报错会拒绝该注并汇总
@@ -999,6 +1055,66 @@ end
 ```bash
 "D:/xcmd/lua_bin/lua.exe" -e "local f,e=loadfile('my_script.lua'); if not f then print(e) else print('SYNTAX OK') end"
 ```
+
+### 8.11 组合条件与复杂场景
+
+单条件只是起点。下面几类写法覆盖了大部分"复杂规则"，脚本模板的 `red_check` 占位区已备好同类可取消注释的版本。
+
+**① 跨特征联动**——条件是普通 Lua 表达式，`and` / `or` / `not` 与括号可任意嵌套：
+
+```lua
+-- 跨度大 且 和值贴两端（两个特征互相约束）
+if feat.span >= 25 and (feat.sum < 70 or feat.sum > 130) then return false end
+-- 和值尾与跨度必须同奇偶
+if (feat.sum_tail - feat.span) % 2 ~= 0 then return false end
+```
+
+**② 动态阈值**——阈值不必写死，可以直接以历史为基准：
+
+```lua
+-- 和值较上期变动超过 45 就不要
+if PFH.exists() and math.abs(feat.sum - PFH.prevSum()) > 45 then return false end
+```
+
+**③ 分组计数**——把 `zone` / `tail` 这类特征数组当数组用：
+
+```lua
+-- 至少两个区各有 2 个以上（界面只能逐区给区间，表达不了"至少两区"）
+if PF.countIf(feat.zone, function(v) return v >= 2 end) < 2 then return false end
+-- 尾数 9 出现 2 次以上
+if PF.countIf(feat.tail, function(v) return v == 9 end) > 1 then return false end
+```
+
+**④ 顶层预编译形态集合**——`keySet` 必须放**脚本顶层**（函数外，加载期只跑一次）。写进 `red_check` 会每注重建集合，比 `PF.like` 循环还慢：
+
+```lua
+-- ===== 脚本顶层（red_check 之外）=====
+-- 区间比白名单：只保留这几种分布形态
+local ZONE_OK = PF.keySet({ {1,2,3}, {2,2,2}, {3,3,0} }, true)
+
+-- 近 20 期 (和值尾, 跨度) 组合（跨度 = 最大号 − 最小号）
+local TS = {}
+for i = 1, math.min(20, #PF_SNAPSHOT) do
+    local r = PF_SNAPSHOT[i].red
+    TS[i] = { PF.total(r) % 10, r[6] - r[1] }
+end
+local TS_SET = PF.keySet(TS, true)
+
+-- ===== red_check 内（每注一次查表）=====
+if not PF.keyHit(ZONE_OK, feat.zone, true) then return false end
+if PF.keyHit(TS_SET, {feat.sum_tail, feat.span}, true) then return false end
+```
+
+**⑤ 条件开关**——把反复调的规则挂个布尔，改 `true` / `false` 即可整组启停：
+
+```lua
+local USE_HIST = true
+if USE_HIST and PFH.exists() and PFH.neighborCount() > 2 then return false end
+```
+
+**⑥ 量某条规则杀多少注**——注释掉它跑一次、放开再跑一次，两次「终检」注数之差就是它的贡献；多条规则互相重叠时，差值会小于单条独立杀伤，属正常。
+
+> **关于行序**：条件谁先谁后对总耗时只有个位数百分比的影响（全空间实测 1.98 s vs 1.87 s），可以按可读性排；真正拉开差距的是写法（`keyHit` vs `like` 循环，差数百倍）。
 
 ---
 

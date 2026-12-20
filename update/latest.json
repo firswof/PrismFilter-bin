@@ -1,7 +1,7 @@
 ﻿{
-  "version": "0.3.14",
-  "notes": "v0.3.14\n- 命中回验大幅增强：奖级汇总可双击进入分期汇总与详情注，逐注查看具体匹配（与开奖号相同的号码标红），全量显示并支持导出；主表支持筛选与排序，误杀归因排行新增「唯一致命」列\n- Lua 脚本编辑器增强：新增查找条（Ctrl+F，回车切换上下处，可区分大小写），整体替换脚本可一步撤销，并修复缩进、光标与保存等细节\n- 其他常规更新",
-  "url": "https://github.com/firswof/PrismFilter-bin/releases/download/v0.3.14/PrismFilter.exe",
-  "sha256": "d5f387dc3357248e63603ec22008321e5e2e4067ec2395b93d96435c1af6664c",
-  "mandatory": false
+  "version": "0.3.15",
+  "notes": "v0.3.15\n- 号码集合页：命中 / 互斥新条目草稿盘新增「已选: N 个」实时计数；右侧列表号码列过长时悬停显示完整号码\n- 优化 Lua 模板函数及调用，修正「按历史生成过滤」生成脚本中奇偶、012 路两项条件的写法\n- 其他常规更新",
+  "url": "https://github.com/firswof/PrismFilter-bin/releases/download/v0.3.15/PrismFilter.exe",
+  "sha256": "5f6d940d05b5835d48f3ea447e214dfedcadbb63ad1fcfba7c90e29ed82d82eb",
+  "mandatory": true
 }

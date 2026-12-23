@@ -12,6 +12,7 @@
 
 | 你的目标 | 推荐阅读路径 |
 |---|---|
+| **不会编程，想让 AI 帮我写规则** | 先看[用 AI 帮你写 Lua 过滤规则](LUA_AI_GUIDE.md)：优先让 AI Agent 直接读本文档并写规则；只用网页聊天 AI 时才复制附录模板，之后按指引贴进骨架规则区 |
 | **只想加一两条简单规则** | [第 1 章](#ch1)（5 分钟跑通）→ 到 [第 7 章](#ch7)挑一个示例改参数，直接用 |
 | **想系统掌握、写复杂脚本** | 按 1 → 8 顺序通读；重点精读第 2 章（执行模型）与第 3 章（全局输入） |
 | **只想查某个函数的签名和参数** | 直接跳 [第 5 章](#ch5)（PF）/ [第 6 章](#ch6)（PFH）；每章开头有速查表，每个函数按「用途 / 参数 / 返回 / 示例」固定格式书写 |
@@ -104,11 +105,11 @@
    - [示例 1：离散和值 + 多区间 + 排除集合](#ex1)
    - [示例 2：历史动态杀号（和值 / 区间比 / 和值尾不重复）](#ex2)
    - [示例 3：冷热 + 与上期关系（Lua 独有能力）](#ex3)
-   - [示例 4：形态组合（连号 / 同行三连 / 区域比 / 最大邻距）](#ex4)
+   - [示例 4：形态组合（连号 / 同列三连 / 区域比 / 最大邻距）](#ex4)
    - [示例 5：胆码 + 逐位 + 尾数（综合）](#ex5)
    - [示例 6：直接读更早的历史（超出 PFH 101 期窗口）](#ex6)
 8. [常见陷阱与排错](#ch8)
-   - [8.1 Lua 5.4 与 5.1 的差异](#ch8-1)
+   - [8.1 Lua 5.5 与 5.1 的差异](#ch8-1)
    - [8.2 `step[1]` 是占位值，不是下标 0](#ch8-2)
    - [8.3 不要长期持有 `red` / `feat` 引用，不要修改它们](#ch8-3)
    - [8.4 脚本必须无状态](#ch8-4)
@@ -168,7 +169,7 @@ Lua 脚本保存在**方案文件**里（不是独立 `.lua` 文件）：
 
 > 惯例：**能用页签（特征约束 / 逐位约束 / 号码集合）表达的约束留在页签**（C++ 实现快一个数量级）；Lua 负责页签表达不了的部分——离散集合、多区间、历史动态、跨期比较、任意统计量。
 
-**编辑器手感**：`Ctrl+/`（或工具栏、右键菜单的「注释/取消注释」）对光标所在行或框选的多行批量加、去行首 `-- `，缩进保留、空行跳过，整块算一次撤销；`Ctrl+Z` / `Ctrl+Y` 撤销重做，语法校验只做编译检查、不执行脚本。
+**编辑器手感**：`Tab` / `Shift+Tab` 对光标所在行或框选的多行加 / 减一级缩进（4 空格），整块算一次撤销；`Home` / `End` 跳当前行行首 / 行尾，`Ctrl+Home` / `Ctrl+End` 跳全文首 / 尾，只移动光标、不引起页面跳转；`Ctrl+/`（或工具栏、右键菜单的「注释/取消注释」）对光标所在行或框选的多行批量加、去行首 `-- `，缩进保留、空行跳过，整块算一次撤销；`Ctrl+Z` / `Ctrl+Y` 撤销重做，语法校验只做编译检查、不执行脚本（发现错误会跳到出错行并把焦点交回编辑区，可直接用方向键移动光标）；载入脚本、插入过滤骨架、按历史生成过滤换入新文本后，光标与选区回到脚本开头。
 
 ---
 
@@ -318,7 +319,7 @@ local maxBall = red[6]   -- 最大号
 | `PF.allIn(sets)` | 6 红是否全部落在集合内 |
 | `PF.equ(a, b)` / `PF.like(a, b)` | 两数组相等（顺序敏感 / 无关）；**一次性比对**，批量排除形态请用下行 `keySet` / `keyHit` |
 | `PF.cnt(num, value)` | 数组中等于某值的个数 |
-| `PF.sameLine()` | 是否有同行三连号（1-11 / 12-22 / 23-33） |
+| `PF.sameLine()` | 是否有同列三连号（按 11 个一行排列，同列即 r、r+11、r+22，如 1/12/23） |
 | `PF.total(t)` / `PF.average(t)` | 数组求和 / 平均（求和用 total，不是 PF.sum） |
 | `PF.minOf(t)` / `PF.maxOf(t)` | 数组最小 / 最大值 |
 | `PF.countIf(t, pred)` | 按条件计数 |
@@ -403,15 +404,15 @@ if PF.like(feat.tail, {1,2,3,4,5,6}) then return false end  -- 尾数组合与�
 - **示例**：
 
 ```lua
-if PF.cnt(feat.zone, 2) ~= 2 then return false end      -- 某区恰好 2 个
+if PF.cnt(feat.zone, 2) ~= 2 then return false end      -- 恰好三区各 2 个（2/2/2）
 if PF.cnt(feat.tail, 9) >= 3 then return false end      -- 尾数 9 出现 3 次以上则拒绝
 ```
 
 <a id="fn-pf-sameline"></a>
 
-#### `PF.sameLine()` —— 是否有同行三连号
+#### `PF.sameLine()` —— 是否有同列三连号
 
-- **用途**：检查本注是否含"每 11 个为一行"（1-11/12-22/23-33）的三连号（差 11、22 的连续三个号）。
+- **用途**：检查本注是否含"每 11 个为一行"排列下的同列三连号（即 r、r+11、r+22，如 1/12/23）。
 - **返回**：`true` / `false`。
 - **示例**：`if feat.series == 1 and PF.sameLine() == false then return false end`
 
@@ -430,8 +431,8 @@ if PF.cnt(feat.tail, 9) >= 3 then return false end      -- 尾数 9 出现 3 次
 - **示例**：
 
 ```lua
-if PF.total(feat.zone) > 4 then return false end        -- 三区计数总和（恒 6，此例仅演示用法）
-if PF.average(PF.gaps()) > 8 then return false end      -- 平均邻距 > 8 则拒绝
+if PF.total(feat.tail) > 40 then return false end       -- 尾数之和超过 40 则拒绝
+if PF.average(PF.gaps()) > 6 then return false end      -- 平均邻距 > 6 则拒绝（跨度最大 32，平均最大 6.4）
 ```
 
 <a id="fn-pf-minof"></a>
@@ -539,7 +540,7 @@ if PF.likeAny(feat.tail, {{1,2,3,4,5,6},{0,1,2,3,4,5}}) then return false end
   - `ordered` = `false`（默认，先排序再编码，等价 `PF.like` 无视顺序）/ `true`（按原顺序编码，等价 `PF.equ` 顺序敏感）。
   - `set` = `PF.keySet` 返回的集合。
 - **返回**：`PF.key` 返回整数 key；`PF.keySet` 返回集合；`PF.keyHit` 返回 `true` = 命中任一形态。
-- **值域限制**：数组元素须为 `0..127` 的整数（编码 = 长度前缀 + 128 进制累加，key 最大约 44 bit，Lua 5.4 整数安全；不同长度互不碰撞）。`feat.tail` / `step` / `s012` / `sodd` / `zone` 均在此范围；超出请用 `PF.like` / `PF.equ`。
+- **值域限制**：数组元素须为 `0..127` 的整数（编码 = 长度前缀 + 128 进制累加，6 元素最大约 45 bit，Lua 5.5 整数安全；不同长度互不碰撞）。`feat.tail` / `step` / `s012` / `sodd` / `zone` 均在此范围；超出请用 `PF.like` / `PF.equ`。
 - **重要**：`PF.keySet` **必须在脚本顶层构建一次**（加载期），不要放进 `red_check`——否则每次调用重建集合反而更慢。
 - **速度**：程序在加载脚本前注册原生编码器，`PF.keySet` / `PF.keyHit` 自动改走 C 实现（单次约 60 ns，纯 Lua 版约 170 ns），编码与 `PF.key` 逐位一致；外部 `lua.exe` / 其它宿主没有该原生函数时自动退回纯 Lua，语义不变。手写脚本无需任何改动。
 - **示例**：
@@ -574,7 +575,7 @@ end
 
 ```lua
 if not PF.inSet(feat.sum, {99,104,122}) then return false end  -- 和值只保留 99/104/122
-if PF.notInSet(feat.sum_tail, {0,9}) then return false end     -- 和值尾不为 0/9
+if PF.notInSet(feat.sum_tail, {0,9}) then return false end     -- 和值尾只保留 0/9（不在集合则拒绝）
 ```
 
 <a id="fn-pf-oneof"></a>
@@ -690,7 +691,7 @@ if g[0] and #g[0] >= 3 then return false end
 
 `PFH` 在脚本加载期从 `PF_SNAPSHOT` **最近 101 期**预计算只读缓存；运行期只做轻量查询。
 
-> **判空铁律**：无历史数据时 `PFH.exists() = false`，所有 `PFH` 查询返回安全默认值（0 / 空表 / `false` / `true`），不会报错、不会误杀。用 `PFH` 函数时无需自己判空——它内部已处理。
+> **判空说明**：无历史数据时 `PFH.exists() = false`，所有 `PFH` 查询返回安全默认值（0 / 空表 / `false` / `true`），不会报错。但注意 `PFH.notInRecent` 无历史时恒为 `true`——若把它直接写成「命中即拒绝」的拦截条件，会把全部注拒绝；这类写法须加 `PFH.exists()` 守卫（见 5.3 与第 8 章示例）。
 
 <a id="ch6-1"></a>
 
@@ -715,8 +716,8 @@ if g[0] and #g[0] >= 3 then return false end
 - **示例**：
 
 ```lua
-if PFH.exists() and feat.sum > PFH.prevSum() then return false end   -- 本期和值不得超过上期
-if PFH.exists() and PF.between(PFH.prevSum(), 80, 130) then return false end
+if PFH.exists() and feat.sum > PFH.prevSum() then return false end        -- 本期和值不得超过上期
+if PFH.exists() and feat.sum > PFH.prevSum() + 30 then return false end   -- 本期和值高出上期 30 以上则拒绝
 ```
 
 <a id="ch6-3"></a>
@@ -727,8 +728,8 @@ if PFH.exists() and PF.between(PFH.prevSum(), 80, 130) then return false end
 
 #### `PFH.omit(v)` —— 号码遗漏期数
 
-- **口径**：距上次开出隔了多少期（上期开出 = 0；样本内从未出现 = 历史期数 101）。
-- **示例**：`if PFH.exists() and PFH.omit(8) >= 10 then return false end`
+- **口径**：距上次开出隔了多少期（上期开出 = 0；缓存窗口内从未出现 = 窗口期数，最多 101）。
+- **示例**：`if PFH.exists() and PFH.omit(red[1]) >= 10 then return false end`（最小号遗漏已达 10 期以上则拒绝）
 
 <a id="fn-pfh-hotset"></a>
 
@@ -739,9 +740,10 @@ if PFH.exists() and PF.between(PFH.prevSum(), 80, 130) then return false end
 - **示例**：
 
 ```lua
-if PFH.exists() and not PF.inSet(9, PFH.coldSet()) then return false end  -- 要求 9 是冷号
+if PFH.exists() and PF.any(red, function(v) return PF.inSet(v, PFH.coldSet()) end) then return false end
+-- 本注含任一冷号（遗漏≥15）则拒绝
 if PFH.exists() and PF.any(red, function(v) return PF.inSet(v, PFH.hotSet()) end) then return false end
--- 本注含任一热号则拒绝
+-- 本注含任一热号（遗漏≤5）则拒绝
 ```
 
 <a id="fn-pfh-hotcount"></a>
@@ -776,7 +778,7 @@ if PFH.exists() and PFH.neighborCount() <= 2 then return false end   -- 邻号�
 
 #### `PFH.valueSet(field, n)` —— 最近 n 期某特征的所有取值集合
 
-- **参数**：`field`（见下表）；`n` = 最近多少期（省略 = 全部 101 期）。
+- **参数**：`field`（见下表）；`n` = 最近多少期（省略或超过上限均按缓存窗口，最多 101 期）。
 - **返回**：hash 表 `{[值]=true,...}`；无历史返回 `{}`。
 - **示例**：`local recentSums = PFH.valueSet('sum', 20)`
 
@@ -785,13 +787,15 @@ if PFH.exists() and PFH.neighborCount() <= 2 then return false end   -- 邻号�
 #### `PFH.inRecent(field, n, value)` / `PFH.notInRecent(field, n, value)` —— 当前值是否 / 不在近期集合中
 
 - **参数**：`value` 省略时自动取 `feat[field]`（仅 `sum` / `sum_tail` / `span` / `odd` / `big` / `prime` 可省略）；`zone1` / `zone2` / `zone3` **必须显式传第三参**（如 `feat.zone[1]`）。
-- **返回**：`true` / `false`；无历史时 `inRecent=false`、`notInRecent=true`（即不过滤）。
+- **返回**：`true` / `false`；无历史时 `inRecent=false`、`notInRecent=true`（**注意**：此时 `notInRecent` 做拦截会把全部注拒绝，必须加 `PFH.exists()` 守卫）。
 - **示例**：
 
 ```lua
+-- 和值在最近 20 期出现过 → 拒绝（只保留近 20 期未出现的和值）
+if PFH.exists() and PFH.inRecent('sum', 20) then return false end
+-- 和值在最近 20 期从未出现 → 拒绝（只保留近 20 期出现过的和值）
 if PFH.exists() and PFH.notInRecent('sum', 20) then return false end
--- 和值在最近 20 期出现过 → 拒绝，只保留"新和值"
-if PFH.exists() and PFH.notInRecent('zone1', 20, feat.zone[1]) then return false end
+if PFH.exists() and PFH.inRecent('zone1', 20, feat.zone[1]) then return false end
 ```
 
 <a id="fn-pfh-freq"></a>
@@ -799,7 +803,7 @@ if PFH.exists() and PFH.notInRecent('zone1', 20, feat.zone[1]) then return false
 #### `PFH.freq(field, value, n)` —— 最近 n 期某值出现次数
 
 - **返回**：出现次数；无历史返回 0。
-- **示例**：`if PFH.exists() and PFH.freq('sum_tail', 7, 20) > 1 then return false end`
+- **示例**：`if PFH.exists() and PFH.freq('sum_tail', feat.sum_tail, 20) > 1 then return false end`（本注和值尾在最近 20 期出现超过 1 次则拒绝）
 
 **`field` 可用值**（`valueSet` / `inRecent` / `notInRecent` / `freq` 通用）：
 
@@ -837,7 +841,7 @@ end
 if not PF.inSet(feat.sum, {99, 104, 122}) then return false end
 -- 跨度必须在 17 或 19 或 22
 if not PF.oneOf(feat.span, 17, 19, 22) then return false end
--- 和值尾不能是 0 或 9
+-- 和值尾只保留 0 或 9（不在集合则拒绝）
 if PF.notInSet(feat.sum_tail, {0, 9}) then return false end
 -- 尾数种类至少 4 种
 if PF.uniqCount(feat.tail) < 4 then return false end
@@ -849,12 +853,12 @@ if PF.uniqCount(feat.tail) < 4 then return false end
 
 ```lua
 if not PFH.exists() then return true end  -- 无历史时不做历史条件（直接放行）
--- 和值在最近 20 期出现过 → 拒绝
-if PFH.notInRecent('sum', 20) then return false end
+-- 和值在最近 20 期出现过 → 拒绝（只保留近 20 期未出现的和值）
+if PFH.inRecent('sum', 20) then return false end
 -- 一区个数在最近 20 期出现过 → 拒绝
-if PFH.notInRecent('zone1', 20, feat.zone[1]) then return false end
--- 和值尾 7 在最近 20 期出现超过 1 次 → 拒绝
-if PFH.freq('sum_tail', 7, 20) > 1 then return false end
+if PFH.inRecent('zone1', 20, feat.zone[1]) then return false end
+-- 本注和值尾在最近 20 期出现超过 1 次 → 拒绝
+if PFH.freq('sum_tail', feat.sum_tail, 20) > 1 then return false end
 ```
 
 <a id="ex3"></a>
@@ -868,20 +872,20 @@ if PFH.repeatCount() < 2 then return false end
 if PFH.neighborCount() > 2 then return false end
 -- 本注热号（遗漏≤5）不超过 1 个
 if PFH.hotCount() >= 2 then return false end
--- 8 号遗漏至少 10 期（要求它是冷号）
-if PFH.omit(8) < 10 then return false end
+-- 本注最小号遗漏不足 10 期 → 拒绝（要求最小号是冷号）
+if PFH.omit(red[1]) < 10 then return false end
 -- 不含冷号（遗漏≥15）——注意 inSet 的第二参是数组
 if PF.any(red, function(v) return PF.inSet(v, PFH.coldSet()) end) then return false end
 ```
 
 <a id="ex4"></a>
 
-### 示例 4：形态组合（连号 / 同行三连 / 区域比 / 最大邻距）
+### 示例 4：形态组合（连号 / 同列三连 / 区域比 / 最大邻距）
 
 ```lua
 -- 最多一组连号，且最长连号不超过 3
 if feat.series > 3 or feat.series_group >= 2 then return false end
--- 无普通连号时也不允许同行三连号（1-11/12-22/23-33）
+-- 无普通连号时也不允许同列三连号（r、r+11、r+22，如 1/12/23）
 if feat.series == 1 and PF.sameLine() == false then return false end
 -- 区间比不能是历史罕见形态 {6,0,0} / {0,6,0}
 if PF.likeAny(feat.zone, {{6,0,0}, {0,6,0}}) then return false end
@@ -941,7 +945,7 @@ if PF.keyHit(RECENT_RED_SET, red) then return false end
 
 <a id="ch8-1"></a>
 
-### 8.1 Lua 5.4 与 5.1 的差异
+### 8.1 Lua 5.5 与 5.1 的差异
 
 程序内置 Lua 5.5，外部测试可用 Lua 5.4。`loadstring` 在 5.4/5.5 已移除，脚本里用 `loadstring or load` 兼容写法（骨架已做兼容处理，一般无需你操心）。
 
@@ -1009,10 +1013,10 @@ if p and p <= 3 then return false end
 ### 8.7 历史条件必须考虑无历史场景
 
 ```lua
--- 推荐写法：PFH 函数内部已判空，绝大多数情况无需额外判断
-if PFH.notInRecent('sum', 20) then return false end   -- 无历史时返回 false（不过滤），安全
+-- 注意：无历史时 notInRecent 恒为 true，直接做拦截会把全部注拒绝——必须加 PFH.exists() 守卫
+if PFH.exists() and PFH.notInRecent('sum', 20) then return false end   -- 近 20 期没出现过 → 拒绝（只保留出现过的）
 -- 若你要做"必须有历史才启用"的规则，用 PFH.exists() 显式判断
-if PFH.exists() and PFH.freq('sum_tail', 7, 20) > 1 then return false end
+if PFH.exists() and PFH.freq('sum_tail', feat.sum_tail, 20) > 1 then return false end
 ```
 
 <a id="ch8-8"></a>

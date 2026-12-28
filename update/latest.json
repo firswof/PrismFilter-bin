@@ -1,7 +1,7 @@
 ﻿{
-  "version": "0.3.18",
-  "notes": "v0.3.18\n- 特征约束 / 逐位约束 / 蓝球页区间行调整：上下限并排、悬停提示当前值、行尾贴合数据补参数名\n- 修复批量导出：覆盖文件写出失败不再误删原文件；取消导出如实生效\n- 修复模拟放宽口径：结果变化后置灰提示重新生成；0 期补充原因说明\n- 修复窄屏下误杀归因排行、号码集合页表格显示不全（支持横向滚动）\n- 其他常规更新",
-  "url": "https://github.com/firswof/PrismFilter-bin/releases/download/v0.3.18/PrismFilter.exe",
-  "sha256": "8e96c27d391a0b06d8a0431b6d281abb0ce184ac667e53390fbbeeeaf3eeab97",
+  "version": "0.3.19",
+  "notes": "v0.3.19\n- 新增公告窗，方便公示信息\n- 75 个 Lua 工具函数固化内嵌，脚本模板仅保留接口调用与规则\n- Lua 接口速查表补齐参数类型、缺省值与返回说明\n- 其他常规更新",
+  "url": "https://github.com/firswof/PrismFilter-bin/releases/download/v0.3.19/PrismFilter.exe",
+  "sha256": "6e081e1e9c31b104a8463269278209eae2000a78cc037e740650a87088cbf8a9",
   "mandatory": false
 }

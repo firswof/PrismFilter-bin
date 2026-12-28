@@ -1,8 +1,8 @@
 # PrismFilter Lua 脚本接口文档
 
-本文档是 PrismFilter 内置 Lua 过滤脚本的**完整接口参考与开发指南**，面向两类读者：想在 Lua 里实现界面（页签）表达不了的过滤逻辑的**用户**，以及需要准确检索接口契约的 **AI 助手**。程序内的「Lua 脚本」页已内置骨架与全部基建函数，文档中的示例可直接复制使用。
+本文档是 PrismFilter 内置 Lua 过滤脚本的**完整接口参考与开发指南**，面向两类读者：想在 Lua 里实现界面（页签）表达不了的过滤逻辑的**用户**，以及需要准确检索接口契约的 **AI 助手**。程序内已固化 75 个 PF/PFH 工具函数（用户模板只含接口声明速查，不含实现），文档中的示例可直接复制使用。
 
-> **事实来源**：接口以 `libs/filterengine/include/filterengine/luahooks.hpp`（引擎契约）与 `PrisLuaEditor.cpp` 的 `kDefaultScript`（骨架 + PF/PFH 工具库）为准；`tests/pf_skeleton.lua` 是与骨架同源的可执行副本。本文所有函数签名、字段口径、基位约定均与上述来源一致。
+> **事实来源**：引擎契约以 `libs/filterengine/include/filterengine/luahooks.hpp` 为准；75 个 PF/PFH 函数以 `lua/pf_infra.lua` 为单一来源（构建期加密为 `lua/pf_infra_enc.inc`，由 `LuaInfra.cpp` 在用户脚本前/后两阶段注册）；用户模板 `PrisLuaEditor.cpp::kDefaultScript`（与 `tests/pf_skeleton.lua` 同源）只含接口声明速查与规则区。本文所有函数签名、字段口径、基位约定均与上述来源一致。
 
 ---
 
@@ -304,7 +304,7 @@ local maxBall = red[6]   -- 最大号
 
 <a id="ch5"></a>
 
-## 5. `PF` 工具库（39 个）
+## 5. `PF` 工具库（45 个）
 
 按用途分四组。所有函数已内置于骨架，直接调用即可；每个示例都可复制进 `red_check`。
 
@@ -668,7 +668,7 @@ if g[0] and #g[0] >= 3 then return false end
 
 <a id="ch6"></a>
 
-## 6. `PFH` 历史缓存（15 个）
+## 6. `PFH` 历史缓存（30 个）
 
 > 这是 Lua 相对界面**最有价值的能力**：遗漏、冷热、重号、邻号、"和值最近 20 期出现过就不要"——这些界面完全做不到，`PFH` 一行搞定。
 
@@ -1143,3 +1143,194 @@ if USE_HIST and PFH.exists() and PFH.neighborCount() > 2 then return false end
 | 逐位约束 · 位距 / 位尾 / 012 路 / 位奇偶 | `feat.step[k]` / `feat.tail[k]` / `feat.s012[k]` / `feat.sodd[k]` |
 
 **Lua 独有能力**（页签完全没有）：离散值集合 `PF.inSet` / `PF.oneOf`、多区间并集 `PF.inRanges`、历史动态 `PFH.notInRecent` / `PFH.freq`、遗漏 `PFH.omit`、冷热 `PFH.hotSet` / `PFH.coldSet`、重号邻号 `PFH.repeatCount` / `PFH.neighborCount`、任意数组统计 `PF.countIf` / `PF.map` / `PF.filter` 等。即使通过「编辑 → 禁用所有约束」关掉全部页签约束，只靠 Lua 也能独立完成过滤。
+
+---
+
+## 附录 B：扩展 21 个 API（与 `lua/pf_infra.lua` 同源）
+
+程序内固化的 75 个 PF/PFH 函数中，下列 21 个为扩展接口；四段式说明（用途 / 参数 / 返回 / 示例）与原库同源，
+按函数名排序，可直接照抄进 `red_check` 或顶层。`PFH.*` 均读最近 101 期加载期缓存，无历史时先判 `PFH.exists()`。
+
+### PF.maskCount / PF.maskHitAll / PF.maskHitNone
+
+```lua
+PF.maskCount(mask) / PF.maskHitAll(mask) / PF.maskHitNone(mask) —— 掩码与本注的交集数 / 全含 / 全不含
+  用途：运行期用位运算统计本注命中给定号码集合的个数，等价于 PF.countIn(sets) 但无循环。
+  参数：mask = PF.maskOf 的返回值（或手写的 33-bit 整数）；读全局 red
+  返回：maskCount = 命中个数（0..6）；maskHitAll = 6 红全在集合内；maskHitNone = 无一命中
+  示例：-- if PF.maskCount(M) == 0 then return false end  本注至少命中该集合 1 个号
+```
+
+### PF.maskOf
+
+```lua
+PF.maskOf(sets) —— 把号码数组编码成 33-bit 整数掩码
+  用途：把界面「命中/互斥条目」的一行号码集合写成常量，运行期一次位运算统计命中数，
+        比 PF.countIn 的 6×N 嵌套循环快，适合多条目集合条件。
+  参数：sets = 号码数组（1..33）
+  返回：整数掩码（bit (v-1) 置位）；空数组返回 0
+  示例：-- 顶层：local M = PF.maskOf({3,4,10,13,16,25})
+        -- red_check：if PF.maskCount(M) > 3 then return false end
+```
+
+### PF.zoneInWhitelist / PF.zoneWhitelist
+
+```lua
+PF.zoneWhitelist(patterns) / PF.zoneInWhitelist(set) —— 区间比白名单一行写法
+  用途：「只保留 {2,2,2} / {3,2,1} / {2,1,3} 等区间分布」是高频需求，
+        但 PF.keySet/keyHit 必须两次都传 true，漏一次就永远查不中；本组封装掉这个坑。
+  参数：patterns = 三区个数数组的表，如 {{2,2,2},{3,2,1}}；set = PF.zoneWhitelist 的返回值
+  返回：zoneWhitelist = hash 集合；zoneInWhitelist = 本注区间比是否在白名单内
+  示例：-- 顶层：local ZONE_OK = PF.zoneWhitelist({{2,2,2},{3,2,1},{2,1,3}})
+        -- red_check：if not PF.zoneInWhitelist(ZONE_OK) then return false end
+PFH_EXT_END
+```
+
+### PFH.avgOf
+
+```lua
+PFH.avgOf(field, n) —— 最近 n 期某特征的平均值
+  用途：把「近期均值」作为动态阈值参考。
+  参数：field = 同 PFH.valueSet 的字段名；n = 期数（省略/超上限按缓存窗口，最多 101 期）
+  返回：平均值（数字）；无历史或 n<=0 返回 0。
+        注意：若某期该字段缺失按 0 计入分母，与 PFH.stat 跳过缺失值不同；
+        合法字段名每期均有值，两者结果一致。
+  示例：-- if PFH.exists() and feat.span < PFH.avgOf('span', 20) - 5 then return false end
+        （跨度低于近 20 期均值减 5 则拒绝）
+```
+
+### PFH.consecOpen
+
+```lua
+PFH.consecOpen(v) —— 号码 v 最近连续开出的期数（连出；与 omit「连续未开」对偶）
+  用途：识别近期连续热出的号码，如「最小号已连开 3 期则拒绝」。
+  参数：v = 红球号码 1..33
+  口径：从最新期起连续多少期都开出 v（最新一期开出 = 1；最新一期未开出 = 0），
+        读加载期缓存窗口 PFH._seq（最多 101 期），在加载期预计算，运行期 O(1) 查表。
+  返回：连续开出期数；无历史或号码不在 1..33 返回 0
+  示例：-- if PFH.exists() and PFH.consecOpen(red[1]) >= 3 then return false end
+```
+
+### PFH.fallRun / PFH.riseRun
+
+```lua
+PFH.riseRun(field) / PFH.fallRun(field) —— 从最新期往回数的连升 / 连降期数
+  用途：「连升多期后杀高值」这类趋势条件。
+  参数：field = 同 PFH.valueSet 的字段名（无 n，固定扫缓存窗口至首次不满足）
+  口径：历史序列按新→旧排列，riseRun 要求「新期 > 旧期」、fallRun 要求「新期 < 旧期」，
+        遇到相等或反向立即停止；riseRun('sum') == 3 表示和值最近连续 3 期一期比一期高。
+  返回：连续期数（数字，0 = 最新一对不满足方向）；无历史或字段不存在返回 0
+  示例：-- if PFH.exists() and PFH.riseRun('sum') >= 3 and feat.sum > PFH.prevSum() then return false end
+```
+
+### PFH.maxOf / PFH.minOf
+
+```lua
+PFH.maxOf(field, n) / PFH.minOf(field, n) —— 最近 n 期某特征的最大 / 最小值
+  用途：动态边界参考，等价 PFH.stat(field, n).max / .min。
+  参数：field = 同 PFH.valueSet 的字段名；n = 期数（省略/超上限按缓存窗口，最多 101 期）
+  返回：极值（数字）；无历史、n<=0 或字段不存在返回 0
+  示例：-- if PFH.exists() and feat.sum > PFH.maxOf('sum', 30) then return false end
+        （和值超过近 30 期最大和值则拒绝）
+```
+
+### PFH.maxRepeatIn
+
+```lua
+PFH.maxRepeatIn(n) —— 本注与近 n 期任意一期的最大重号数
+  用途：repeatCount()（仅上期）的窗口推广，如「与近 5 期任何一期重号达 4 个就杀」。
+  参数：n = 期数（省略 = 5，超上限按缓存窗口最多 101 期）；读全局 red
+  返回：最大重号数（0~6）；无历史返回 0
+  性能：近 n 期号码集合在加载期预计算（PFH._recentRedSets），运行期只读查表 O(n×6)，无临时表分配
+  示例：-- if PFH.exists() and PFH.maxRepeatIn(5) >= 4 then return false end
+```
+
+### PFH.omitMax
+
+```lua
+PFH.omitMax() —— 当前遗漏最大的号码与遗漏值
+  用途：冷号细节，比 coldSet 更进一步：最大遗漏是多少、落在哪个号。
+  参数：无（读加载期遗漏缓存 PFH._omit）
+  返回：两个值「号码, 遗漏期数」；同遗漏取号码较小者；无历史返回 0, 0
+  示例：-- local bv, bo = PFH.omitMax()  （bv = 号码，bo = 遗漏期数）
+PFH_INIT_BEGIN
+遗漏：seq[1]=最新已开期，当期开出=0；样本内从未出现=#seq
+历史特征值序列（新→旧）：只算整数特征（无需熵；log2 在 5.4 已移除）
+重号 / 邻号查询的加载期预计算集合（只读）：避免运行期每注 6x6 线性扫描。
+_prevSet = 上期号码集合；_prevAdj = 上期号码 ±1 的集合。
+历史值集合 / 频率的分层缓存：field -> 有效期数 -> 值 -> 结果，
+取代原字符串拼接键，运行期固定 field/n/value 时 O(1) 命中。
+近 n 期红球号码集合（只读）：maxRepeatIn 运行期只查表，不每注构造临时集合。
+号码 v 从最新期起连续开出的期数（只读）：seq[1]=最新已开期，运行期 O(1) 查表。
+PFH_INIT_END
+PF_EXT_END
+```
+
+### PFH.omitRank / PFH.omitSorted
+
+```lua
+PFH.omitSorted() / PFH.omitRank(v) —— 号码按遗漏降序（最冷在前）/ 某号遗漏排名
+  用途：取「当前最冷的 K 个号」「某号是否位列最冷 10」这类界面与现有 PFH 都做不到的条件。
+  参数：v = 红球号码 1..33
+  返回：omitSorted = 33 个号码的数组（同遗漏按号码升序）；omitRank = 1..33；无历史返回 {} / 0
+  示例：-- if PFH.exists() and PFH.omitRank(red[1]) <= 10 then return false end
+```
+
+### PFH.recentHit
+
+```lua
+PFH.recentHit(field, n, t, ordered) —— 本注形态是否命中最近 n 期任一形态
+  用途：red_check 里一行搞定，ordered 默认按字段语义自动选（tail/gap=false，其余=true）。
+  参数：field = 同 recentPatternSet；n = 期数；t = 本注形态（如 feat.tail）；
+        ordered = 省略时按字段自动选，显式传 true/false 可覆盖。
+  返回：true = 命中近期形态（通常 return false 拦截）；无历史恒 false。
+  示例：-- if PFH.exists() and PFH.recentHit('tail', 20, feat.tail) then return false end
+        -- if PFH.exists() and PFH.recentHit('sodd', 4, feat.sodd) then return false end
+```
+
+### PFH.recentPatternSet
+
+```lua
+PFH.recentPatternSet(field, n, ordered) —— 最近 n 期某数组形态的集合
+  用途：把「近 N 期尾号 / 邻差 / 012 路 / 奇偶 / 区间比 / 位距」排除写成一行，
+        加载期建一次集合、运行期一次查表，等价于手写 PF.keySet(...) 循环。
+  参数：field = 历史形态字段，与查询时的本注形态 t 一一对应：
+        'tail'  → feat.tail（6 元尾数，0..9）
+        'step'  → feat.step（6 元位距，首位恒 0）
+        'gap'   → PF.gaps()（5 元邻距；feat 中无 gap 字段，须用 PF.gaps()）
+        's012'  → feat.s012（6 元 012 路）
+        'sodd'  → feat.sodd（6 元奇偶）
+        'zone'  → feat.zone（3 元三区个数）
+        n = 最近多少期（省略/超上限按 PFH 缓存窗口，最多 101 期；
+            与 PFH.valueSet/stat/avgOf 口径一致，均读同一份 101 期加载期缓存）
+        ordered = true 顺序敏感 / false（默认）无视顺序；
+                  建集合与查表必须一致，建议直接用 PFH.recentHit 自动选定
+  返回：hash 表（整数 key → true），交给 PF.keyHit 查表；无历史返回空表 {}
+  示例：-- 顶层：local T = PFH.recentPatternSet('tail', 20)
+        -- red_check：if PF.keyHit(T, feat.tail) then return false end
+  注意：元素须为 0..127 的整数（同 PF.key 铁律）；直接用 PFH.recentHit 可避免 ordered 写错。
+```
+
+### PFH.stat
+
+```lua
+PFH.stat(field, n) —— 最近 n 期某特征的最小/最大/均值/中位数/P10/P90
+  用途：把「和值不得高于近 20 期均值 + 10」「跨度取近 50 期常见区间」写成动态条件。
+  参数：field = 'sum' | 'sum_tail' | 'span' | 'odd' | 'big' | 'prime' | 'zone1' | 'zone2' | 'zone3'
+        n = 最近多少期（省略/超上限按缓存窗口 101 期）
+  返回：{min=, max=, avg=, med=, p10=, p90=, count=}；无历史或无该字段返回 nil。
+        分位数按最近秩取值（不插值）；缓存按 field+窗口期数复用，调换同样参数零开销
+  示例：-- local s = PFH.exists() and PFH.stat('sum', 20)
+        -- if s and feat.sum > s.avg + 15 then return false end
+```
+
+### PFH.tempCount / PFH.tempSet
+
+```lua
+PFH.tempSet() / PFH.tempCount() —— 温号集合（遗漏 6~14）/ 本注温号个数
+  用途：与既有 PFH.hotSet(≤5) / PFH.coldSet(≥15) 组成完整热/温/冷三桶，
+        与「按历史生成过滤」脚本的三桶口径一致，不必在每个脚本里重写分桶表。
+  参数：无（读全局 red）
+  返回：tempSet = 号码数组；tempCount = 个数；无历史返回 {} / 0
+  示例：-- if PFH.exists() and PFH.tempCount() < 2 then return false end
+```

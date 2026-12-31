@@ -1,7 +1,7 @@
 ﻿{
-  "version": "0.3.20",
-  "notes": "v0.3.20\n- 旋转矩阵全面升级：内置 150 项组合设计构造，多数档位注数达到公开研究已知最优水平，注数大幅下降（如 24 码中6保5 由 3098 注降至 2437 注）\n- 查表未命中的档位新增对称构造搜索，注数进一步下降（如 14 码中6保4 由 18 注降至 14 注）；「中M保G」覆盖保证逐档穷举验证，注数缩水不以牺牲保证为代价\n- 旋转矩阵与结果集合补齐失效保护：改动配置或操作数后，旧注单/旧结果自动失效并暂停复制、导出、送验，避免误用\n- 社区群号与二维码更新\n- 其他常规更新",
-  "url": "https://github.com/firswof/PrismFilter-bin/releases/download/v0.3.20/PrismFilter.exe",
-  "sha256": "42e2096cacdadf5d147847c05b20ca29c30f25f0eff19d5f71c6ddd1aae4846e",
+  "version": "0.3.21",
+  "notes": "v0.3.21\n- 社区群号与二维码更新\n- 其他常规更新",
+  "url": "https://github.com/firswof/PrismFilter-bin/releases/download/v0.3.21/PrismFilter.exe",
+  "sha256": "0ad05f08bde35e1cb5be553fc31aace6605ec2ab15748bb74ddfad47a76fe2ed",
   "mandatory": false
 }
